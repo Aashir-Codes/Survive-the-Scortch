@@ -57,16 +57,14 @@ def euclideanDistance(a, b):
     Q1: the straight-line distance between two examples (lists of numbers
     of the same length): sqrt((a1 - b1)^2 + (a2 - b2)^2 + ...).
     """
-    "*** YOUR CODE HERE ***"
-    util.raiseNotDefined()
+    return math.dist(a, b)
 
 
 def manhattanDistance(a, b):
     """
     Q1: the sum of the absolute differences: |a1 - b1| + |a2 - b2| + ...
     """
-    "*** YOUR CODE HERE ***"
-    util.raiseNotDefined()
+    return sum(abs(x - y) for x, y in zip(a, b))
 
 
 class MinMaxScaler:
@@ -90,16 +88,25 @@ class MinMaxScaler:
         self.mins and self.maxs (two lists, one number per feature).
         Returns self, so that you can write MinMaxScaler().fit(data).
         """
-        "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        self.mins = []
+        self.maxs = []
+        for feature in zip(*data):
+            self.mins.append(min(feature))
+            self.maxs.append(max(feature))
+        return self
 
     def transform(self, data):
         """
         Returns a NEW list of scaled examples (lists of floats). The data
         passed in must not change.
         """
-        "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        return [
+            [
+                (value - minimum) / (maximum - minimum) if maximum != minimum else 0.0
+                for value, minimum, maximum in zip(example, self.mins, self.maxs)
+            ]
+            for example in data
+        ]
 
 
 # ----------------------------------------------------------------------
