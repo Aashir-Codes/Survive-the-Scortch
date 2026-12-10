@@ -49,45 +49,16 @@ class MajorityClassifier:
         return [self.classify(d) for d in data]
 
 
-# ----------------------------------------------------------------------
-# Q1: Distances and feature scaling
-# ----------------------------------------------------------------------
 def euclideanDistance(a, b):
-    """
-    Q1: the straight-line distance between two examples (lists of numbers
-    of the same length): sqrt((a1 - b1)^2 + (a2 - b2)^2 + ...).
-    """
     return math.dist(a, b)
 
 
 def manhattanDistance(a, b):
-    """
-    Q1: the sum of the absolute differences: |a1 - b1| + |a2 - b2| + ...
-    """
     return sum(abs(x - y) for x, y in zip(a, b))
 
 
 class MinMaxScaler:
-    """
-    Q1: rescales every feature to the range [0, 1] of the data it was fitted on.
-
-        scaler = MinMaxScaler().fit(trainData)
-        scaledTrain = scaler.transform(trainData)
-        scaledValidation = scaler.transform(validationData)   # SAME scaler
-
-    For feature j, transform maps x to (x - min_j) / (max_j - min_j), where
-    min_j and max_j are the smallest and largest value of feature j in the
-    data passed to fit. Values outside that range are NOT clipped (a value
-    above max_j becomes more than 1). If max_j == min_j, the feature becomes
-    0.0 for every example.
-    """
-
     def fit(self, data):
-        """
-        Remembers the minimum and maximum of every feature in data, in
-        self.mins and self.maxs (two lists, one number per feature).
-        Returns self, so that you can write MinMaxScaler().fit(data).
-        """
         self.mins = []
         self.maxs = []
         for feature in zip(*data):
@@ -96,10 +67,6 @@ class MinMaxScaler:
         return self
 
     def transform(self, data):
-        """
-        Returns a NEW list of scaled examples (lists of floats). The data
-        passed in must not change.
-        """
         return [
             [
                 (value - minimum) / (maximum - minimum) if maximum != minimum else 0.0
@@ -109,35 +76,17 @@ class MinMaxScaler:
         ]
 
 
-# ----------------------------------------------------------------------
-# Q2: k-nearest neighbours
-# ----------------------------------------------------------------------
 class KNNClassifier:
-    """
-    Q2: classifies an example by a majority vote of its k nearest training
-    examples.
-    """
-
     def __init__(self, k=1, distance=euclideanDistance):
-        self.k = k                      # how many neighbours vote
-        self.distance = distance        # a function distance(a, b)
+        self.k = k
+        self.distance = distance
 
     def train(self, data, labels):
-        """
-        k-NN is a lazy learner: training only stores the examples. Keep them
-        in their original order: training example i is data[i], labels[i].
-        """
         self.training_data = data
         self.training_labels = labels
         self.labels = sorted(set(labels))
 
     def neighbours(self, datum):
-        """
-        Returns the INDICES of the k training examples closest to datum,
-        according to self.distance, nearest first. When two training examples
-        are at the same distance, the one with the smaller index comes first.
-        You may assume that 1 <= k <= the number of training examples.
-        """
         ranked_examples = sorted(
             (self.distance(datum, example), index)
             for index, example in enumerate(self.training_data)
@@ -145,18 +94,11 @@ class KNNClassifier:
         return [index for _, index in ranked_examples[:self.k]]
 
     def classify(self, datum):
-        """
-        Returns the label that appears most often among the k neighbours.
-        If several labels tie for the most votes, return the one whose
-        nearest neighbour is closest, i.e. the tied label that appears FIRST
-        in the list returned by neighbours.
-        """
         votes = {}
         for index in self.neighbours(datum):
             label = self.training_labels[index]
             votes[label] = votes.get(label, 0) + 1
 
-        # Votes are stored in nearest-first order, which max preserves on ties.
         return max(votes, key=votes.get)
 
     def classifyAll(self, data):
