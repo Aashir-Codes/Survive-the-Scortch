@@ -49,6 +49,9 @@ class MajorityClassifier:
         return [self.classify(d) for d in data]
 
 
+# ----------------------------------------------------------------------
+# Q1: distances and feature scaling
+# ----------------------------------------------------------------------
 def euclideanDistance(a, b):
     return math.dist(a, b)
 
@@ -76,6 +79,9 @@ class MinMaxScaler:
         ]
 
 
+# ----------------------------------------------------------------------
+# Q2: k-nearest neighbours
+# ----------------------------------------------------------------------
 class KNNClassifier:
     def __init__(self, k=1, distance=euclideanDistance):
         self.k = k
@@ -133,16 +139,40 @@ class NaiveBayesClassifier:
         Count DOCUMENTS, not occurrences: a token that occurs three times in
         one document counts once for that document.
         """
-        "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        self.labels = sorted(set(labels))
+        self.vocabulary = set()
+        self.totalDocs = len(documents)
+
+        # number of documents for each label
+        self.docCount = {}
+        # for each label: how many of its documents contain each token
+        self.tokenDocCount = {}
+
+        for label in self.labels:
+            self.docCount[label] = 0
+            self.tokenDocCount[label] = {}
+
+        for i in range(len(documents)):
+            label = labels[i]
+            self.docCount[label] = self.docCount[label] + 1
+
+            # set() makes repeated tokens count only once
+            uniqueTokens = set(documents[i])
+
+            for token in uniqueTokens:
+                self.vocabulary.add(token)
+                counts = self.tokenDocCount[label]
+                if token in counts:
+                    counts[token] = counts[token] + 1
+                else:
+                    counts[token] = 1
 
     def prior(self, label):
         """
         Q3: P(label) = (number of training documents with this label)
                        / (number of training documents)
         """
-        "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        return self.docCount[label] / self.totalDocs
 
     def likelihood(self, token, label):
         """
@@ -161,8 +191,10 @@ class NaiveBayesClassifier:
         (count + 1) / (emails in class + 2) of the lecture).
         You only need to handle tokens that are in the vocabulary.
         """
-        "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        k = self.smoothing
+        docsWith = self.tokenDocCount[label].get(token, 0)
+        docsOfLabel = self.docCount[label]
+        return (docsWith + k) / (docsOfLabel + 2 * k)
 
     # Q4 ---------------------------------------------------------------
     def logJointProbabilities(self, document):
@@ -181,16 +213,39 @@ class NaiveBayesClassifier:
         |vocabulary| probabilities is 0.0 in floating point for a large
         vocabulary (underflow).
         """
-        "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        tokensInDocument = set(document)
+        result = {}
+
+        for label in self.labels:
+            total = math.log(self.prior(label))
+
+            for token in self.vocabulary:
+                p = self.likelihood(token, label)
+                if token in tokensInDocument:
+                    total = total + math.log(p)
+                else:
+                    total = total + math.log(1 - p)
+
+            result[label] = total
+
+        return result
 
     def classify(self, document):
         """
         Q4: the label with the highest log joint probability (ties: the first
         of them in self.labels).
         """
-        "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        joint = self.logJointProbabilities(document)
+        bestLabel = None
+        bestScore = None
+
+        for label in self.labels:
+            # strict ">" keeps the first label on a tie
+            if bestLabel is None or joint[label] > bestScore:
+                bestLabel = label
+                bestScore = joint[label]
+
+        return bestLabel
 
     def posteriors(self, document):
         """
@@ -198,8 +253,14 @@ class NaiveBayesClassifier:
         Compute them from the log joint probabilities without underflow:
         util.logSumExp will help.
         """
-        "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        joint = self.logJointProbabilities(document)
+        total = util.logSumExp(list(joint.values()))
+        result = {}
+
+        for label in self.labels:
+            result[label] = math.exp(joint[label] - total)
+
+        return result
 
     def classifyAll(self, documents):
         return [self.classify(d) for d in documents]
